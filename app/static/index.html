@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanroomGuard AI — Confluent Streamhouse Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060B14',
+            panel: '#0B1322',
+            card: '#101A2E',
+            borderglow: '#1E2D4A',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060B14;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(14, 165, 233, 0.14), transparent),
+        radial-gradient(ellipse 70% 45% at 85% 0%, rgba(16, 185, 129, 0.10), transparent);
+      color: #E2E8F0;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(16, 26, 46, 0.92) 0%, rgba(11, 19, 34, 0.96) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.45);
+    }
+    .card-critical {
+      border-color: rgba(244, 63, 94, 0.65) !important;
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.18), 0 8px 30px rgba(2, 6, 23, 0.5);
+    }
+    .card-high {
+      border-color: rgba(245, 158, 11, 0.60) !important;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.14), 0 8px 30px rgba(2, 6, 23, 0.5);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #0B1322; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #1E2D4A; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30">
+  <!-- Top Command Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- Brand + Streamhouse Badge -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-emerald-500/20 border border-sky-400/30 shadow-inner">
+          <svg class="h-5 w-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">CleanroomGuard AI</h1>
+            <span class="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+              Confluent Streamhouse
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Pharma &amp; Biologics Sterile Fill-Finish War Room • Flink ML_DETECT_ANOMALIES + Streaming Agent + RTCE
+          </p>
+        </div>
+      </div>
+
+      <!-- Source Mode Badge + Fault Injection Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Source Mode Badge -->
+        <div id="sourceModeBadge"
+             class="flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300"
+             title="Automatically switches to LIVE when Confluent Lightning Tables are enabled and populated">
+          <span id="sourceModeDot" class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sourceModeText">LOCAL PREVIEW</span>
+        </div>
+
+        <div class="hidden h-6 w-px bg-slate-800 lg:block"></div>
+
+        <!-- 1-Click Fault Injection Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="triggerSim('baseline')" id="btnBaseline"
+                  class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 active:scale-[0.98]">
+            ▶ Start AI4I Replay
+          </button>
+          <button onclick="triggerSim('hdf_excursion')" id="btnHdf"
+                  class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25 active:scale-[0.98]">
+            🔥 Inject Thermal Excursion (HDF)
+          </button>
+          <button onclick="triggerSim('osf_overstrain')" id="btnOsf"
+                  class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 active:scale-[0.98]">
+            ⚙ Inject Torque Overstrain (OSF)
+          </button>
+          <button onclick="triggerSim('reset')" id="btnReset"
+                  class="rounded-lg border border-slate-600/60 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-700 active:scale-[0.98]">
+            ↺ Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
+    <!-- Streamhouse Pipeline Status Strip -->
+    <section class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-semibold uppercase tracking-wider text-slate-400">Lightning Tables:</span>
+        <div id="tablePills" class="flex flex-wrap items-center gap-2">
+          <span class="rounded-md border border-slate-700 bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] text-slate-400">checking...</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-slate-400">
+        <span id="simStatusText" class="font-mono text-[11px]">Stream ready</span>
+        <span id="lastUpdatedText" class="font-mono text-[11px] text-slate-500">--:--:-- UTC</span>
+      </div>
+    </section>
+
+    <!-- 4 KPI Cards -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Protected Cleanroom Batch Value</span>
+          <span class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">5 GMP Lines</span>
+        </div>
+        <div id="kpiBatchValue" class="mt-2 font-mono text-2xl font-bold text-white sm:text-3xl">$12,000,000</div>
+        <p class="mt-1 text-xs text-slate-400">Active sterile drug product under live Flink guard</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Prevented Downtime Savings</span>
+          <span id="kpiDowntimeHrs" class="rounded-md bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-300">4.0 hrs saved</span>
+        </div>
+        <div id="kpiSavingsUsd" class="mt-2 font-mono text-2xl font-bold text-sky-300 sm:text-3xl">$112,000</div>
+        <p class="mt-1 text-xs text-slate-400">Avoided 21 CFR quarantine &amp; SLA line stoppages</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Critical Alerts</span>
+          <span id="kpiAlertState" class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">NOMINAL</span>
+        </div>
+        <div id="kpiActiveAlerts" class="mt-2 font-mono text-2xl font-bold text-white sm:text-3xl">0 / 5</div>
+        <p class="mt-1 text-xs text-slate-400">ML_DETECT_ANOMALIES &amp; agent intervention triggers</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lightning Table Query Latency</span>
+          <span id="kpiLatencyBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">/query/v1</span>
+        </div>
+        <div id="kpiLatencyMs" class="mt-2 font-mono text-2xl font-bold text-emerald-300 sm:text-3xl">-- ms</div>
+        <p id="kpiLatencySub" class="mt-1 text-xs text-slate-400">Direct Confluent Cloud SQL read round-trip</p>
+      </div>
+    </section>
+
+    <!-- 5 Cleanroom Fill-Finish Line Cards -->
+    <section>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Sterile Fill-Finish Fleet Telemetry &amp; Streaming Agent Directives</h2>
+          <p class="text-xs text-slate-400">Real-time AI4I 2020 sensor physics joined with cleanroom batch context • Click a line to focus trend chart</p>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-400"></span> CONTINUE</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span> DERATE_RPM_15PCT</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span> HOLD_LINE_QA_INSPECT</span>
+        </div>
+      </div>
+
+      <div id="lineCardsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Bottom Analytics Split: Live Chart + Interactive RTCE MCP Copilot -->
+    <section class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <!-- Live Temp & Torque Chart (7 cols) -->
+      <div class="glass-card flex flex-col rounded-2xl p-4 xl:col-span-7">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Live Cleanroom Thermal &amp; Spindle Torque Telemetry</h2>
+            <p class="text-xs text-slate-400">Process Temp (K), Thermal Delta ΔT (K, HDF alert &lt; 8.6 K), &amp; Capping Torque (Nm)</p>
+          </div>
+          <div id="chartFilterBar" class="flex flex-wrap items-center gap-1">
+            <button onclick="setChartFilter('ALL')" data-filter="ALL"
+                    class="chart-filter-btn rounded-md border border-sky-500/50 bg-sky-500/20 px-2 py-1 font-mono text-[11px] font-semibold text-sky-200">
+              ALL
+            </button>
+            <button onclick="setChartFilter('FILL-LINE-01')" data-filter="FILL-LINE-01" class="chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white">L01</button>
+            <button onclick="setChartFilter('FILL-LINE-02')" data-filter="FILL-LINE-02" class="chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white">L02</button>
+            <button onclick="setChartFilter('FILL-LINE-03')" data-filter="FILL-LINE-03" class="chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white">L03</button>
+            <button onclick="setChartFilter('FILL-LINE-04')" data-filter="FILL-LINE-04" class="chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white">L04</button>
+            <button onclick="setChartFilter('FILL-LINE-05')" data-filter="FILL-LINE-05" class="chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white">L05</button>
+          </div>
+        </div>
+        <div class="relative min-h-[300px] flex-1">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Interactive RTCE MCP Ops Copilot (5 cols) -->
+      <div class="glass-card flex flex-col rounded-2xl p-4 xl:col-span-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">RTCE MCP Ops Copilot</h2>
+              <span id="copilotSourceBadge" class="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                MCP + Lightning Ready
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Natural-language QA &amp; Reliability queries over Confluent RTCE (<code class="font-mono text-sky-300">listTopics</code>, <code class="font-mono text-sky-300">getMetadata</code>, <code class="font-mono text-sky-300">queryData</code>)</p>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="mb-3 flex flex-wrap gap-1.5">
+          <button onclick="askPreset('Which fill-finish line is closest to thermal excursion?')"
+                  class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-sky-500/50 hover:text-sky-200">
+            Closest to thermal excursion?
+          </button>
+          <button onclick="askPreset('What is the total batch value at risk right now?')"
+                  class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-sky-500/50 hover:text-sky-200">
+            Batch value at risk?
+          </button>
+          <button onclick="askPreset('Which lines need QA hold or spindle derating?')"
+                  class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-sky-500/50 hover:text-sky-200">
+            QA holds &amp; derates?
+          </button>
+          <button onclick="askPreset('Show torque and tool wear across all cleanroom lines')"
+                  class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-sky-500/50 hover:text-sky-200">
+            Torque &amp; spindle wear?
+          </button>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="copilotMessages" class="scrollbar-thin mb-3 flex-1 space-y-3 overflow-y-auto pr-1" style="max-height: 270px; min-height: 220px;">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300">
+            <div class="mb-1 flex items-center justify-between text-[11px] text-sky-400 font-semibold">
+              <span>CleanroomGuard Ops Copilot</span>
+              <span class="font-mono text-slate-500">RTCE MCP</span>
+            </div>
+            Ask about thermal excursion proximity (<span class="font-mono text-slate-200">HDF</span>), capping spindle overstrain (<span class="font-mono text-slate-200">OSF</span>), batch financial exposure, or active QA hold directives.
+          </div>
+        </div>
+
+        <!-- Input Bar -->
+        <form onsubmit="submitCopilot(event)" class="flex items-center gap-2">
+          <input id="copilotInput"
+                 type="text"
+                 placeholder="Ask RTCE MCP Copilot (e.g. Which line has highest torque wear?)..."
+                 class="flex-1 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none" />
+          <button type="submit" id="copilotSubmitBtn"
+                  class="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50">
+            Query
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let chartFilter = 'ALL';
+    let telemetryChart = null;
+    let latestState = null;
+
+    function fmtUsd(val) {
+      const n = Number(val || 0);
+      return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMarkdownLite(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      safe = safe.replace(/`([^`]+)`/g, '<code class="rounded bg-slate-800 px-1 py-0.5 font-mono text-[11px] text-sky-300">$1</code>');
+      safe = safe.replace(/\n/g, '<br/>');
+      return safe;
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('telemetryChart').getContext('2d');
+      telemetryChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Process Temp (K)',
+              data: [],
+              borderColor: '#38BDF8',
+              backgroundColor: 'rgba(56, 189, 248, 0.10)',
+              borderWidth: 2,
+              tension: 0.3,
+              pointRadius: 2,
+              yAxisID: 'yTemp',
+            },
+            {
+              label: 'Thermal ΔT (K)',
+              data: [],
+              borderColor: '#34D399',
+              backgroundColor: 'rgba(52, 211, 153, 0.08)',
+              borderWidth: 2,
+              borderDash: [4, 3],
+              tension: 0.3,
+              pointRadius: 2,
+              yAxisID: 'yDelta',
+            },
+            {
+              label: 'Torque (Nm)',
+              data: [],
+              borderColor: '#F59E0B',
+              backgroundColor: 'rgba(245, 158, 11, 0.10)',
+              borderWidth: 2,
+              tension: 0.3,
+              pointRadius: 2,
+              yAxisID: 'yTorque',
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#CBD5E1', font: { family: 'Inter', size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: 'rgba(11, 19, 34, 0.96)',
+              borderColor: 'rgba(56, 189, 248, 0.4)',
+              borderWidth: 1,
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: '#64748B', maxTicksLimit: 10, font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { color: 'rgba(30, 41, 59, 0.5)' },
+            },
+            yTemp: {
+              type: 'linear',
+              position: 'left',
+              suggestedMin: 306,
+              suggestedMax: 313,
+              title: { display: true, text: 'Temp (K)', color: '#38BDF8', font: { size: 10 } },
+              ticks: { color: '#38BDF8', font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { color: 'rgba(30, 41, 59, 0.45)' },
+            },
+            yDelta: {
+              type: 'linear',
+              position: 'left',
+              display: false,
+              suggestedMin: 6,
+              suggestedMax: 13,
+            },
+            yTorque: {
+              type: 'linear',
+              position: 'right',
+              suggestedMin: 15,
+              suggestedMax: 75,
+              title: { display: true, text: 'Torque (Nm)', color: '#F59E0B', font: { size: 10 } },
+              ticks: { color: '#F59E0B', font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { drawOnChartArea: false },
+            },
+          },
+        },
+      });
+    }
+
+    function setChartFilter(filterId) {
+      chartFilter = filterId;
+      document.querySelectorAll('.chart-filter-btn').forEach((btn) => {
+        const active = btn.dataset.filter === filterId;
+        btn.className = active
+          ? 'chart-filter-btn rounded-md border border-sky-500/50 bg-sky-500/20 px-2 py-1 font-mono text-[11px] font-semibold text-sky-200'
+          : 'chart-filter-btn rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1 font-mono text-[11px] text-slate-400 hover:text-white';
+      });
+      if (latestState) updateChart(latestState.chart_history || []);
+    }
+
+    function updateChart(history) {
+      if (!telemetryChart) return;
+      const filtered = (chartFilter === 'ALL'
+        ? history
+        : history.filter((pt) => pt.line_id === chartFilter)
+      ).slice(-35);
+
+      telemetryChart.data.labels = filtered.map((pt) => {
+        const shortLine = (pt.line_id || '').replace('FILL-LINE-', 'L');
+        const ts = pt.event_time ? new Date(Number(pt.event_time)).toISOString().slice(11, 19) : '';
+        return `${shortLine} ${ts}`;
+      });
+      telemetryChart.data.datasets[0].data = filtered.map((pt) => Number(pt.process_temp_k || 0));
+      telemetryChart.data.datasets[1].data = filtered.map((pt) => Number(pt.thermal_delta_k || 0));
+      telemetryChart.data.datasets[2].data = filtered.map((pt) => Number(pt.torque_nm || 0));
+      telemetryChart.update();
+    }
+
+    function actionBadgeHtml(action, risk) {
+      const a = String(action || 'CONTINUE').toUpperCase();
+      if (a.includes('HOLD') || risk === 'CRITICAL') {
+        return `<span class="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-300">⛔ ${escapeHtml(a)}</span>`;
+      }
+      if (a.includes('DERATE') || risk === 'HIGH' || risk === 'ELEVATED') {
+        return `<span class="inline-flex items-center gap-1 rounded-md border border-amber-500/50 bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">⚠ ${escapeHtml(a)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300">✓ ${escapeHtml(a)}</span>`;
+    }
+
+    function renderLines(lines) {
+      const grid = document.getElementById('lineCardsGrid');
+      grid.innerHTML = lines.map((line) => {
+        const isCrit = line.risk_level === 'CRITICAL' || String(line.recommended_action).includes('HOLD');
+        const isHigh = !isCrit && (line.anomaly_detected || line.risk_level === 'HIGH' || String(line.recommended_action).includes('DERATE'));
+        const cardBorderClass = isCrit ? 'card-critical' : (isHigh ? 'card-high' : '');
+        const deltaAlert = Number(line.thermal_delta_k) < 8.6;
+        const torqueAlert = Number(line.torque_nm) >= 58.0;
+        const wearAlert = Number(line.tool_wear_min) >= 200;
+
+        const mlFlagHtml = line.anomaly_detected
+          ? `<span class="rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300 animate-pulse">ML_ANOMALY: ${escapeHtml(line.suspected_mode)}</span>`
+          : `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">ML_DETECT: NORMAL</span>`;
+
+        return `
+          <div onclick="setChartFilter('${escapeHtml(line.line_id)}')"
+               class="glass-card ${cardBorderClass} cursor-pointer rounded-2xl p-4 transition hover:-translate-y-0.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-sm font-bold text-white">${escapeHtml(line.line_id)}</span>
+                  <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">Type ${escapeHtml(line.machine_type)}</span>
+                </div>
+                <div class="mt-0.5 text-xs font-medium text-sky-300 truncate max-w-[230px]" title="${escapeHtml(line.drug_product)}">${escapeHtml(line.drug_product)}</div>
+                <div class="font-mono text-[11px] text-slate-400">${escapeHtml(line.batch_id)} • <span class="text-slate-200 font-semibold">${fmtUsd(line.batch_value_usd)}</span></div>
+              </div>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              ${mlFlagHtml}
+              <span class="font-mono text-[10px] text-slate-400">QA: ${escapeHtml(line.qa_engineer_on_call)}</span>
+            </div>
+
+            <!-- Telemetry Metrics Grid -->
+            <div class="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800/90 bg-slate-950/60 p-2.5 font-mono">
+              <div>
+                <div class="text-[10px] uppercase text-slate-500">Process Temp</div>
+                <div class="text-sm font-bold text-slate-100">${Number(line.process_temp_k).toFixed(1)} K</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-500">Thermal ΔT</div>
+                <div class="text-sm font-bold ${deltaAlert ? 'text-rose-400' : 'text-emerald-300'}">${Number(line.thermal_delta_k).toFixed(2)} K</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-500">Torque / RPM</div>
+                <div class="text-xs font-bold ${torqueAlert ? 'text-amber-300' : 'text-slate-200'}">${Number(line.torque_nm).toFixed(1)} Nm · ${line.rotational_speed_rpm}</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-500">Spindle Wear</div>
+                <div class="text-xs font-bold ${wearAlert ? 'text-amber-300' : 'text-slate-200'}">${line.tool_wear_min} min <span class="text-slate-500">(${line.spare_spindle_stock} sp)</span></div>
+              </div>
+            </div>
+
+            <!-- Streaming Agent Directive -->
+            <div class="mt-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                ${actionBadgeHtml(line.recommended_action, line.risk_level)}
+              </div>
+              <p class="line-clamp-3 text-[11px] leading-relaxed text-slate-300" title="${escapeHtml(line.agent_rationale)}">
+                ${escapeHtml(line.agent_rationale)}
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTableStatus(tableStatus) {
+      const container = document.getElementById('tablePills');
+      const entries = Object.entries(tableStatus || {});
+      if (!entries.length) {
+        container.innerHTML = '<span class="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-400">local simulator</span>';
+        return;
+      }
+      container.innerHTML = entries.map(([name, info]) => {
+        const st = info.status || 'unknown';
+        let cls = 'border-slate-700 bg-slate-900/80 text-slate-400';
+        let tag = st;
+        if (st === 'ok') {
+          cls = 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+          tag = `${info.row_count} rows · ${info.latency_ms}ms`;
+        } else if (st === 'empty') {
+          cls = 'border-sky-500/40 bg-sky-500/10 text-sky-300';
+          tag = 'awaiting events';
+        } else if (st === 'not_enabled') {
+          cls = 'border-amber-500/40 bg-amber-500/10 text-amber-300';
+          tag = 'enable in Console';
+        } else if (st === 'not_configured') {
+          cls = 'border-slate-700 bg-slate-900/80 text-slate-400';
+          tag = 'preview mode';
+        }
+        return `<span title="${escapeHtml(info.error || name)}" class="inline-flex items-center gap-1.5 rounded-md border ${cls} px-2 py-0.5 font-mono text-[11px]">
+          <span>${escapeHtml(name)}</span>
+          <span class="opacity-80">(${escapeHtml(tag)})</span>
+        </span>`;
+      }).join('');
+    }
+
+    function renderState(state) {
+      latestState = state;
+      const isLive = state.mode === 'live_lightning';
+
+      // Source Mode Badge
+      const badge = document.getElementById('sourceModeBadge');
+      const dot = document.getElementById('sourceModeDot');
+      const txt = document.getElementById('sourceModeText');
+      if (isLive) {
+        badge.className = 'flex items-center gap-2 rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300';
+        dot.className = 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse';
+      } else {
+        badge.className = 'flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300';
+        dot.className = 'h-2 w-2 rounded-full bg-amber-400 animate-pulse';
+      }
+      txt.textContent = state.mode_badge || (isLive ? `LIVE: Lightning Tables (${state.latency_ms} ms)` : 'LOCAL PREVIEW');
+
+      // KPIs
+      const kpis = state.kpis || {};
+      document.getElementById('kpiBatchValue').textContent = fmtUsd(kpis.protected_batch_value_usd);
+      document.getElementById('kpiSavingsUsd').textContent = fmtUsd(kpis.prevented_downtime_savings_usd);
+      document.getElementById('kpiDowntimeHrs').textContent = `${Number(kpis.prevented_downtime_hrs || 0).toFixed(1)} hrs saved`;
+
+      const activeAlerts = Number(kpis.active_anomalies || 0);
+      const totalLines = (state.lines || []).length || 5;
+      document.getElementById('kpiActiveAlerts').textContent = `${activeAlerts} / ${totalLines}`;
+      const alertState = document.getElementById('kpiAlertState');
+      if (activeAlerts > 0) {
+        alertState.className = 'rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300 animate-pulse';
+        alertState.textContent = 'INTERVENTION ACTIVE';
+      } else {
+        alertState.className = 'rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300';
+        alertState.textContent = 'NOMINAL';
+      }
+
+      const latMs = Number(kpis.query_latency_ms || 0);
+      document.getElementById('kpiLatencyMs').textContent = isLive ? `${latMs.toFixed(1)} ms` : (latMs > 0 ? `${latMs.toFixed(1)} ms` : 'Preview');
+      document.getElementById('kpiLatencySub').textContent = isLive
+        ? 'Live Confluent Cloud Lightning Table /query/v1'
+        : 'Local AI4I Stream Preview (ready for Lightning)';
+
+      // Simulator Status
+      const sim = state.simulator || {};
+      document.getElementById('simStatusText').textContent = sim.running
+        ? `Stream: ${sim.stream_mode}${sim.kafka_producing ? ' → Kafka Avro LIVE' : ' (Local Replay)'}`
+        : 'Stream: paused (click Start AI4I Replay)';
+      document.getElementById('lastUpdatedText').textContent = new Date().toISOString().slice(11, 19) + ' UTC';
+
+      renderTableStatus(state.table_status);
+      renderLines(state.lines || []);
+      updateChart(state.chart_history || []);
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderState(data);
+      } catch (err) {
+        console.error('Failed to poll /api/state:', err);
+      }
+    }
+
+    async function triggerSim(action) {
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action }),
+        });
+        await res.json();
+        await refreshState();
+      } catch (err) {
+        console.error('Failed to trigger simulation:', err);
+      }
+    }
+
+    function appendCopilotMessage(role, htmlBody, meta = null) {
+      const box = document.getElementById('copilotMessages');
+      const div = document.createElement('div');
+      if (role === 'user') {
+        div.className = 'ml-8 rounded-xl border border-sky-500/30 bg-sky-500/10 p-2.5 text-xs text-sky-100';
+        div.innerHTML = `<div class="text-[10px] font-semibold uppercase tracking-wider text-sky-300 mb-0.5">QA / Reliability Engineer</div><div>${escapeHtml(htmlBody)}</div>`;
+      } else {
+        const citations = (meta?.citations || []).map((c) =>
+          `<span class="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${escapeHtml(c.line_id)}: ${escapeHtml(c.metric)}</span>`
+        ).join(' ');
+
+        const traceItems = (meta?.mcp_trace || []).map((tr) =>
+          `<div class="font-mono text-[10px] text-slate-400">• <span class="text-sky-300">${escapeHtml(tr.tool)}</span> [${escapeHtml(tr.status)}, ${tr.latency_ms}ms] — ${escapeHtml(tr.summary)}</div>`
+        ).join('');
+
+        div.className = 'rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-xs text-slate-200';
+        div.innerHTML = `
+          <div class="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+            <span class="font-semibold text-emerald-300">${escapeHtml(meta?.source_label || 'Copilot')}</span>
+            <span class="font-mono text-slate-400">${meta?.latency_ms ?? '--'} ms</span>
+          </div>
+          <div class="leading-relaxed">${htmlBody}</div>
+          ${citations ? `<div class="mt-2 flex flex-wrap gap-1">${citations}</div>` : ''}
+          ${traceItems ? `<details class="mt-2 border-t border-slate-800 pt-1.5"><summary class="cursor-pointer text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-sky-300">MCP / RTCE Execution Trace (${meta.mcp_trace.length})</summary><div class="mt-1 space-y-0.5">${traceItems}</div></details>` : ''}
+        `;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askCopilot(question) {
+      const btn = document.getElementById('copilotSubmitBtn');
+      const input = document.getElementById('copilotInput');
+      if (!question.trim()) return;
+
+      appendCopilotMessage('user', question);
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const res = await fetch('/api/copilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json();
+        const badge = document.getElementById('copilotSourceBadge');
+        badge.textContent = data.source_label || 'Copilot';
+        appendCopilotMessage('assistant', formatMarkdownLite(data.answer || 'No response.'), data);
+      } catch (err) {
+        appendCopilotMessage('assistant', `<span class="text-rose-400">Error querying copilot: ${escapeHtml(err)}</span>`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Query';
+        input.value = '';
+      }
+    }
+
+    function askPreset(q) {
+      document.getElementById('copilotInput').value = q;
+      askCopilot(q);
+    }
+
+    function submitCopilot(ev) {
+      ev.preventDefault();
+      const q = document.getElementById('copilotInput').value;
+      askCopilot(q);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initChart();
+      refreshState();
+      setInterval(refreshState, 2000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[project]
+name = "cleanroom-guard-streamhouse"
+version = "0.1.0"
+description = "CleanroomGuard AI: Real-time Pharma & Biologics Fill-Finish Line Guard on Confluent Streamhouse"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "confluent-kafka[avro,schemaregistry]>=2.4.0",
+    "fastavro>=1.9.0",
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.29.0",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.6.0",
+]
+
+[tool.uv]
+package = false
+constraint-dependencies = ["cryptography<49"]

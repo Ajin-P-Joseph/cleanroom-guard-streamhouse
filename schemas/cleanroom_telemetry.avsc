@@ -1,0 +1,76 @@
+{
+  "type": "record",
+  "name": "CleanroomTelemetry",
+  "namespace": "com.cleanroomguard.avro",
+  "doc": "Sterile fill-finish spindle & cleanroom environmental telemetry mapped from AI4I 2020.",
+  "fields": [
+    {
+      "name": "event_id",
+      "type": "string",
+      "doc": "Unique telemetry event identifier"
+    },
+    {
+      "name": "line_id",
+      "type": "string",
+      "doc": "Cleanroom fill-finish line identifier (e.g., FILL-LINE-01)"
+    },
+    {
+      "name": "batch_id",
+      "type": "string",
+      "doc": "Active sterile drug batch identifier"
+    },
+    {
+      "name": "machine_type",
+      "type": "string",
+      "doc": "AI4I 2020 machine quality variant (L, M, H)"
+    },
+    {
+      "name": "air_temp_k",
+      "type": "double",
+      "doc": "Cleanroom ambient air temperature in Kelvin"
+    },
+    {
+      "name": "process_temp_k",
+      "type": "double",
+      "doc": "Fill-finish drive process temperature in Kelvin"
+    },
+    {
+      "name": "thermal_delta_k",
+      "type": "double",
+      "doc": "Process minus ambient air temperature differential in Kelvin"
+    },
+    {
+      "name": "rotational_speed_rpm",
+      "type": "int",
+      "doc": "Rotary fill-finish spindle speed in RPM"
+    },
+    {
+      "name": "torque_nm",
+      "type": "double",
+      "doc": "Spindle drive torque in Newton-meters"
+    },
+    {
+      "name": "tool_wear_min",
+      "type": "int",
+      "doc": "Cumulative sterile tool wear in minutes"
+    },
+    {
+      "name": "failure_label",
+      "type": "int",
+      "doc": "Ground-truth failure indicator (0 = normal, 1 = failure)"
+    },
+    {
+      "name": "failure_mode",
+      "type": "string",
+      "doc": "Failure classification tag (NONE, HDF, OSF, TWF, PWF, RNF)"
+    },
+    {
+      "name": "event_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Telemetry event timestamp in UTC epoch milliseconds"
+    }
+  ]
+}

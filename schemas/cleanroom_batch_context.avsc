@@ -1,0 +1,56 @@
+{
+  "type": "record",
+  "name": "CleanroomBatchContext",
+  "namespace": "com.cleanroomguard.avro",
+  "doc": "Upsert reference context for sterile biologics fill-finish lines and active batches.",
+  "fields": [
+    {
+      "name": "line_id",
+      "type": "string",
+      "doc": "Cleanroom fill-finish line primary key (e.g., FILL-LINE-01)"
+    },
+    {
+      "name": "facility",
+      "type": "string",
+      "doc": "Cleanroom manufacturing campus and suite"
+    },
+    {
+      "name": "drug_product",
+      "type": "string",
+      "doc": "Sterile biologic drug product currently running on the line"
+    },
+    {
+      "name": "batch_id",
+      "type": "string",
+      "doc": "Active batch lot identifier"
+    },
+    {
+      "name": "batch_value_usd",
+      "type": "double",
+      "doc": "Financial value of the active drug batch in USD"
+    },
+    {
+      "name": "sla_downtime_cost_per_hr",
+      "type": "double",
+      "doc": "Unplanned cleanroom line downtime cost per hour in USD"
+    },
+    {
+      "name": "spare_spindle_stock",
+      "type": "int",
+      "doc": "Count of calibrated sterile spare spindles available on-site"
+    },
+    {
+      "name": "qa_engineer_on_call",
+      "type": "string",
+      "doc": "Assigned GMP quality assurance engineer on call"
+    },
+    {
+      "name": "updated_at",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Batch context update timestamp in UTC epoch milliseconds"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "type": "record",
+  "name": "CleanroomGuardDecisions",
+  "namespace": "com.cleanroomguard.avro",
+  "doc": "Real-time AI-driven cleanroom line risk assessments and GMP operational directives (Upsert / Lightning Table ready).",
+  "fields": [
+    {
+      "name": "line_id",
+      "type": "string",
+      "doc": "Cleanroom fill-finish line primary key"
+    },
+    {
+      "name": "batch_id",
+      "type": "string",
+      "doc": "Active sterile drug batch identifier"
+    },
+    {
+      "name": "drug_product",
+      "type": "string",
+      "doc": "Sterile biologic drug product on the line"
+    },
+    {
+      "name": "latest_process_temp_k",
+      "type": "double",
+      "doc": "Windowed average process temperature in Kelvin"
+    },
+    {
+      "name": "latest_thermal_delta_k",
+      "type": "double",
+      "doc": "Windowed average thermal differential (process minus air temp) in Kelvin"
+    },
+    {
+      "name": "latest_torque_nm",
+      "type": "double",
+      "doc": "Windowed average spindle torque in Newton-meters"
+    },
+    {
+      "name": "latest_rpm",
+      "type": "int",
+      "doc": "Windowed average spindle speed in RPM"
+    },
+    {
+      "name": "latest_tool_wear_min",
+      "type": "int",
+      "doc": "Latest maximum sterile tool wear in minutes"
+    },
+    {
+      "name": "anomaly_detected",
+      "type": "boolean",
+      "doc": "True when Flink ML_DETECT_ANOMALIES flags an out-of-bounds thermal or torque excursion"
+    },
+    {
+      "name": "risk_level",
+      "type": "string",
+      "doc": "Assessed cleanroom line risk level (NOMINAL, ELEVATED, CRITICAL)"
+    },
+    {
+      "name": "recommended_action",
+      "type": "string",
+      "doc": "Streaming Agent operational directive (CONTINUE, DERATE_RPM_15PCT, HOLD_LINE_QA_INSPECT)"
+    },
+    {
+      "name": "suspected_mode",
+      "type": "string",
+      "doc": "Suspected failure mode (NONE, HDF, OSF, TWF, PWF)"
+    },
+    {
+      "name": "estimated_savings_usd",
+      "type": "double",
+      "doc": "Estimated prevented batch loss or unplanned downtime savings in USD"
+    },
+    {
+      "name": "agent_rationale",
+      "type": "string",
+      "doc": "Streaming Agent explanation grounded in telemetry, ARIMA anomaly bounds, and FDA GMP context"
+    },
+    {
+      "name": "decision_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Decision window timestamp in UTC epoch milliseconds"
+    }
+  ]
+}
